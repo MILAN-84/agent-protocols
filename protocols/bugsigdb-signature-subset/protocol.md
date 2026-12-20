@@ -115,23 +115,33 @@ Discard signatures with zero retained taxa. Record their keys and the updated co
 
 Use Abundance in Group 1 relative to Group 0. Retain signatures annotated as increased for increased selection, decreased for decreased selection, and either for both. Exclude missing or unsupported direction values and log the reason. Preserve the original comparison and keep opposite directions as separate signatures; do not assume Group 1 is diseased.
 
-### Step 15: Resolve near-duplicate signatures
+### Step 15: Remove exact-duplicate signatures
 
-If the policy is retain all, skip this operation. Otherwise, group signatures by BugSigDB study identifier and abundance direction. For two nonempty sets A and B calculate Jaccard similarity as the size of their intersection divided by the size of their union.
+If the policy is retain all, skip this operation. Otherwise, group signatures by BugSigDB study identifier and abundance direction.
 
-Within each group, order signatures by decreasing number of unique taxa, resolving ties by ascending complete signature key. Compare key components as strings in Unicode code-point order, study first, experiment second, signature third. Retain the first signature. For each subsequent candidate, compare it against all previously retained signatures in that group. Remove it if any similarity meets or exceeds the threshold; otherwise retain it. Compare the fractions to the supplied decimal threshold without rounding. Associate each removed candidate with the retained signature of highest similarity, breaking ties by ascending complete key. Record both keys, intersection size, union size, similarity and threshold. Do not compare across studies or opposite directions for removal.
+Within each group, compare signatures using their taxon sets after applying the selected taxonomic rank restriction. If two or more signatures have identical taxon sets, retain only the signature with the smallest complete signature key and remove the remaining signatures.
+
+Compare key components as strings in Unicode code-point order, study first, experiment second, signature third. Do not compare signatures across different studies or opposite abundance directions.
+
+Record the retained signature key, each removed signature key, and the number of signatures removed in the audit table. Do not apply a Jaccard similarity threshold or remove signatures whose taxon sets differ.
 
 ### Step 16: Return the filtered signatures and execution records
 
 Return the following structured outputs, independent of file format:
 
-- **Filtered signature sets:** one record per retained signature with study, experiment and signature IDs, PMID where available, source BSDB ID, original abundance direction, requested rank, unique terminal NCBI IDs and signature size. Sort records by complete key as defined in Step 15, and taxon IDs numerically.
-- **Filtering audit:** initial counts and one row after each filtering operation with step, operation, status (applied, skipped, failed or not reached), distinct study count, distinct study–experiment count, distinct signature-key count and signatures removed relative to the preceding operation. Counts for operations not reached are unavailable, not zero. Count no-signature experiment records as experiments but not signatures. Record taxon removal separately from signature removal.
-- **Provenance:** protocol name and version, execution date, exact dataset DOI and version, filename, checksum, column names and encoding rules, all parameters and defaults, taxonomic convention, identifier system and any software versions used.
-- **Warning and exclusion log:** step, severity, criterion where applicable, affected identifiers or requested values, reason and action. Preserve diagnostics if execution fails after starting.
-- **Redundancy log:** removed and retained complete keys, study, direction, intersection and union sizes, similarity and threshold for each redundancy removal. Distinguish skipped removal from an applied operation with no removals.
+- **Filtered signature sets:** one record per retained signature with study, experiment and signature IDs, PMID and DOI where available, source BSDB ID, original abundance direction, `Group 0 name`, `Group 1 name`, `Condition`, requested rank, unique terminal NCBI IDs and signature size. Include review status and an explicit flag identifying unreviewed signatures. Sort records by complete key as defined in Step 15, and taxon IDs numerically. The fields `Group 0 name`, `Group 1 name` and `Condition` are required output columns. Missing values must be preserved. Warn when `Group 0 name` is missing; do not exclude a signature solely for this reason.
 
-Verify that all returned signatures are nonempty, have unique IDs at the requested exact rank and satisfy every active criterion. When redundancy removal is enabled, verify that no pair of retained signatures within the same study and direction meets or exceeds the threshold. Reconcile final distinct counts with the output. Report successful completion or failure; do not present partial results as a successful subset.
+- **Filtering audit:** initial counts and one row after each filtering operation with step, operation, status (applied, skipped, failed or not reached), distinct study count, distinct study–experiment count, distinct signature-key count and signatures removed relative to the preceding operation. Counts for operations not reached are unavailable, not zero. Count no-signature experiment records as experiments but not signatures. Record taxon removal separately from signature removal. When unreviewed signatures are included, report their count in the audit table.
+
+- **Provenance:** protocol name and version, execution date, dataset source, exact dataset DOI and version where applicable, filename, checksum, column names and encoding rules, all parameters and defaults, taxonomic convention, identifier system and any software versions used. For development snapshots, record the exact Git commit SHA corresponding to `full_dump.csv` and the timestamp recorded in its first line. For stable releases, record the version DOI and link the associated quality-control report.
+
+- **Warning and exclusion log:** step, severity, criterion where applicable, affected identifiers or requested values, reason and action. Include warnings for missing `Group 0 name`, included unreviewed signatures, and distinct Study values sharing a PMID or DOI. Preserve diagnostics if execution fails after starting.
+
+- **Redundancy log:** for each exact-duplicate removal, record the removed and retained complete signature keys, study, abundance direction and the identical taxon-set size. Distinguish a skipped removal operation from an applied operation with no removals.
+
+Verify that all returned signatures are nonempty, have unique IDs at the requested exact rank and satisfy every active criterion. When exact-duplicate removal is enabled, verify that no two retained signatures within the same study and abundance direction have identical taxon sets. Reconcile final distinct counts with the output. Report successful completion or failure; do not present partial results as a successful subset.
+
+Always exclude records with `Review state` equal to `Incorrect` or a `Quality control tag` containing `Retracted paper`. Apply the `include_unreviewed` parameter, default `TRUE`, to determine whether unreviewed signatures are retained. When `TRUE`, warn that unreviewed signatures have not been checked by a reviewer and may make the results invalid, count them in the audit table and flag them in the filtered signature output. When `FALSE`, retain only records with `Review state` equal to `Reviewed`.
 
 ## Notes
 
