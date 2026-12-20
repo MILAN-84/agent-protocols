@@ -137,7 +137,7 @@ Verify that all returned signatures are nonempty, have unique IDs at the request
 
 Different releases may yield different subsets. Exact-label matching does not include synonyms or related anatomical sites automatically. Excluding unknown metadata can reduce coverage. Per-group sample-size restriction does not establish statistical power. Exact-rank restriction can remove otherwise relevant evidence. Abundance direction depends on the original comparison.
 
-The Jaccard-based greedy retention rule is a proposed redundancy policy, not evidence that similar signatures arise from equivalent experiments. Different thresholds can change the representation of evidence. This operation belongs to the subset preparation procedure and does not constitute a separate inferential analysis.
+Exact-duplicate removal identifies signatures with identical taxon sets within the same study and abundance direction. It does not establish that signatures from different experiments are biologically equivalent.
 
 The procedure is limited to subset assembly and quality control. Statistical testing, enrichment, effect-size estimation, biological interpretation and plotting are outside scope.
 
@@ -149,7 +149,7 @@ Supporting references:
 - bugsigdbr import: https://waldronlab.io/bugsigdbr/reference/importBugSigDB.html
 - Stable BugSigDB exports: https://doi.org/10.5281/zenodo.5606165 and https://doi.org/10.5281/zenodo.19740649
 
-Draft limitations: the schema was inspected on v1.4.0; other releases have not been tested. Rank prefixes represent the curated encoding, not independently verified biological ranks (some subfamily annotations may use the species prefix). The first-definition citation and redundancy policy require maintainer review. Core filtering and genus-level redundancy tests were performed using a temporary reference implementation; complete audit and warning outputs, all ranks, official validation and expert benchmark review remain unverified.
+Rank prefixes represent the curated encoding, not independently verified biological ranks. Some subfamily annotations may use the species prefix.
 
 ## History & Reviews
 <!-- Newest versions at the top -->
